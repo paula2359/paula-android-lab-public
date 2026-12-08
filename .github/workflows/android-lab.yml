@@ -1,0 +1,32 @@
+name: Android lab infrastructure
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-lab.yml'
+      - 'scripts/lab.py'
+permissions:
+  contents: read
+concurrency:
+  group: android-lab-infrastructure
+  cancel-in-progress: false
+jobs:
+  infrastructure:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Require hardware acceleration
+        run: |
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+      - name: Prepare official Android image
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "emulator" "system-images;android-33;default;x86_64"
+      - name: Test boot and document picker
+        run: python3 scripts/lab.py
